@@ -1,7 +1,7 @@
 # GedungParkirPrimakara
 ## 1. Identitas Kelompok
 
- [Kelompok Photography]
+ Kelompok Photography
 
 Sistem Manajemen Gedung Parkir Primakara
 
@@ -9,10 +9,10 @@ Anggota Kelompok:
 
 | No. | Nama Anggota | NIM |
 |---|---|---|
-| 1 | [Ida Ayu Rai Sukraeni] | [2501020071] |
-| 2 | [Rita Anisa Ulirrohma] | [2501020059] |
-| 3 | [Made Diandra Maharani] | [2501020083] |
-| 4 | [Sydney Metaliana Dos Santos Narciso] | [2501020087] |
+| 1 | Ida Ayu Rai Sukraeni | 2501020071 |
+| 2 | Rita Anisa Ulirrohma | 2501020059 |
+| 3 | Made Diandra Maharani | 2501020083 |
+| 4 | Sydney Metaliana Dos Santos Narciso | 2501020087 |
 
 ## 2. Deskripsi Sistem
 Sistem Manajemen Gedung Parkir Primakara adalah website berbasis Object-Oriented yang mengelola operasional gedung parkir bertingkat secara terstruktur.
