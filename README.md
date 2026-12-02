@@ -152,7 +152,7 @@ Pengujian selesai.
 | 1 | [Ida Ayu Rai Sukraeni] | [Mengembangkan main.py dan integrasi program] |
 | 2 | [Made Diandra Maharani] | [Membuat custom exception] |
 | 3 | [Rita Anisa Ulirrohma] | [Membuat dan memperbarui UML] |
-| 4 | [Sydney Metaliana Dos Santos] | [Dokumentasi REALME] |
+| 4 | [Sydney Metaliana Dos Santos Narciso] | [Dokumentasi README] |
 
 ---
 
