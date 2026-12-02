@@ -34,6 +34,7 @@ gedung.tambah_lantai(2)
 # ==========================================
 
 def tampilkan_header():
+
     judul = Text(
         "GEDUNG PARKIR OTOMATIS",
         style="bold white",
@@ -60,94 +61,145 @@ def tampilkan_header():
 # ==========================================
 
 def cari_tiket_slot(slot):
+
     for tiket in gedung.daftar_tiket:
-        if tiket.slot is slot and tiket.waktu_keluar is None:
+
+        if (
+            tiket.slot is slot
+            and tiket.waktu_keluar is None
+        ):
             return tiket
 
     return None
 
 
 # ==========================================
-# TAMPILAN AREA PARKIR
+# MENAMPILKAN AREA PARKIR
 # ==========================================
 
 def tampilkan_area_parkir():
+
     console.print(
-        "\n[bold cyan]AREA PARKIR - TAMPILAN ATAS[/bold cyan]"
+        "\n[bold cyan]DENAH AREA PARKIR[/bold cyan]"
     )
 
     for lantai in gedung.daftar_lantai:
 
-        tabel = Table(
-            title=f"LANTAI {lantai.nomor_lantai}",
-            box=box.ROUNDED,
-            expand=True
+        console.print(
+            f"\n[bold yellow]LANTAI {lantai.nomor_lantai}[/bold yellow]"
         )
 
-        tabel.add_column("SLOT", justify="center")
-        tabel.add_column("KATEGORI", justify="center")
-        tabel.add_column("KENDARAAN", justify="center")
-        tabel.add_column("STATUS", justify="center")
+        area = Table.grid(expand=True, padding=1)
+
+        area.add_column(ratio=1)
+        area.add_column(ratio=1)
+        area.add_column(ratio=1)
+
+        daftar_petak = []
 
         for slot in lantai.daftar_slot:
 
             tiket = cari_tiket_slot(slot)
 
             if tiket:
+
                 kendaraan = tiket.kendaraan
-                plat = kendaraan.plat_nomor
 
                 if isinstance(kendaraan, Motor):
                     ikon = "🏍️"
+
+                elif isinstance(kendaraan, MobilListrik):
+                    ikon = "🚙"
+
                 else:
                     ikon = "🚗"
 
-                status = "[red]TERISI[/red]"
+                isi = (
+                    f"\n{ikon}\n"
+                    f"[bold green]{kendaraan.plat_nomor}[/bold green]\n"
+                    "[red]TERISI[/red]"
+                )
+
+                warna = "green"
 
             else:
-                ikon = "🅿️"
-                plat = "-"
-                status = "[green]KOSONG[/green]"
 
-            tabel.add_row(
-                slot.nomor_slot,
-                slot.jenis_slot,
-                f"{ikon} {plat}",
-                status
+                isi = (
+                    "\n🅿️\n"
+                    "[dim]BELUM TERISI[/dim]\n"
+                    "[green]KOSONG[/green]"
+                )
+
+                warna = "white"
+
+            petak = Panel(
+                Align.center(isi),
+                title=f"[bold white]{slot.nomor_slot}[/bold white]",
+                border_style=warna,
+                height=8,
+                box=box.HEAVY
             )
 
-        console.print(tabel)
+            daftar_petak.append(petak)
+
+        # Menyusun petak menjadi tiga kolom
+
+        for i in range(0, len(daftar_petak), 3):
+
+            baris = daftar_petak[i:i + 3]
+
+            while len(baris) < 3:
+                baris.append("")
+
+            area.add_row(*baris)
+
+        console.print(area)
 
 
 # ==========================================
 # ANIMASI KENDARAAN
 # ==========================================
 
-def animasikan_kendaraan(ikon, nomor_slot, arah="masuk"):
+def animasikan_kendaraan(ikon, slot, arah="masuk"):
 
-    console.print(
-        f"\n[bold cyan]Kendaraan menuju slot {nomor_slot}...[/bold cyan]"
-    )
+    nomor_lantai = None
+
+    # Mencari lantai tempat slot berada
+
+    for lantai in gedung.daftar_lantai:
+
+        if slot in lantai.daftar_slot:
+            nomor_lantai = lantai.nomor_lantai
+            break
 
     if arah == "masuk":
+
+        pesan = "KENDARAAN MENUJU PETAK PARKIR"
         posisi = range(0, 25)
+
     else:
+
+        pesan = "KENDARAAN MENINGGALKAN PETAK PARKIR"
         posisi = range(24, -1, -1)
 
     with Live(console=console, refresh_per_second=20) as live:
 
         for i in posisi:
 
-            jalan = " " * i + ikon
-
             tampilan = Panel(
-                jalan,
-                title=f"ANIMASI KENDARAAN {arah.upper()}",
-                border_style="yellow"
+                " " * i + ikon,
+                title=f"LANTAI {nomor_lantai}",
+                subtitle=f"{pesan} | PETAK {slot.nomor_slot}",
+                border_style="cyan"
             )
 
             live.update(tampilan)
+
             time.sleep(0.06)
+
+    console.print(
+        f"[green]Petak tujuan: {slot.nomor_slot} | Lantai {nomor_lantai}[/green]"
+    )
 
 
 # ==========================================
@@ -156,48 +208,69 @@ def animasikan_kendaraan(ikon, nomor_slot, arah="masuk"):
 
 def parkir_kendaraan():
 
-    console.print("\n[bold cyan]PARKIR KENDARAAN[/bold cyan]")
+    console.print(
+        "\n[bold cyan]PARKIR KENDARAAN[/bold cyan]"
+    )
 
     console.print("1. Motor")
     console.print("2. Mobil")
     console.print("3. Mobil Listrik")
 
-    pilihan = console.input("\nPilih jenis kendaraan: ")
+    pilihan = console.input(
+        "\nPilih jenis kendaraan: "
+    )
 
-    plat = console.input("Masukkan plat nomor: ").strip()
+    plat = console.input(
+        "Masukkan plat nomor: "
+    ).strip()
 
     try:
+
         if pilihan == "1":
+
             kendaraan = Motor(plat)
             ikon = "🏍️"
 
         elif pilihan == "2":
+
             kendaraan = Mobil(plat)
             ikon = "🚗"
 
         elif pilihan == "3":
+
             kendaraan = MobilListrik(plat)
             ikon = "🚙"
 
         else:
-            console.print("[red]Pilihan tidak valid![/red]")
+
+            console.print(
+                "[red]Pilihan tidak valid![/red]"
+            )
             return
 
         waktu_masuk = int(
-            console.input("Masukkan waktu masuk (jam): ")
+            console.input(
+                "Masukkan waktu masuk (jam): "
+            )
         )
 
-        tiket = gedung.parkir(kendaraan, waktu_masuk)
+        tiket = gedung.parkir(
+            kendaraan,
+            waktu_masuk
+        )
 
         if tiket is None:
+
             console.print(
                 "[red]Tidak ada slot parkir tersedia![/red]"
             )
             return
 
+        # Animasi menuju petak yang diperoleh
+
         animasikan_kendaraan(
             ikon,
-            tiket.slot.nomor_slot,
+            tiket.slot,
             "masuk"
         )
 
@@ -212,8 +285,15 @@ def parkir_kendaraan():
             )
         )
 
+        # Perbarui denah parkir
+
+        tampilkan_area_parkir()
+
     except (ParkirError, ValueError) as error:
-        console.print(f"[red]Gagal: {error}[/red]")
+
+        console.print(
+            f"[red]Gagal: {error}[/red]"
+        )
 
 
 # ==========================================
@@ -236,6 +316,7 @@ def tampilkan_tiket():
 
         if tiket.waktu_keluar is None:
             status = "[green]AKTIF[/green]"
+
         else:
             status = "[red]SELESAI[/red]"
 
@@ -255,9 +336,13 @@ def tampilkan_tiket():
 
 def kendaraan_keluar():
 
-    console.print("\n[bold cyan]KENDARAAN KELUAR[/bold cyan]")
+    console.print(
+        "\n[bold cyan]KENDARAAN KELUAR[/bold cyan]"
+    )
 
-    id_tiket = console.input("Masukkan ID tiket: ").strip()
+    id_tiket = console.input(
+        "Masukkan ID tiket: "
+    ).strip()
 
     tiket = next(
         (
@@ -269,24 +354,34 @@ def kendaraan_keluar():
     )
 
     if tiket is None:
+
         console.print(
             "[red]Tiket tidak ditemukan atau sudah digunakan![/red]"
         )
         return
 
     try:
+
         waktu_keluar = int(
-            console.input("Masukkan waktu keluar (jam): ")
+            console.input(
+                "Masukkan waktu keluar (jam): "
+            )
         )
 
         if isinstance(tiket.kendaraan, Motor):
             ikon = "🏍️"
+
+        elif isinstance(tiket.kendaraan, MobilListrik):
+            ikon = "🚙"
+
         else:
             ikon = "🚗"
 
+        # Animasi kendaraan meninggalkan petak
+
         animasikan_kendaraan(
             ikon,
-            tiket.slot.nomor_slot,
+            tiket.slot,
             "keluar"
         )
 
@@ -306,12 +401,19 @@ def kendaraan_keluar():
             )
         )
 
+        # Perbarui denah setelah slot dikosongkan
+
+        tampilkan_area_parkir()
+
     except (ParkirError, ValueError) as error:
-        console.print(f"[red]Gagal: {error}[/red]")
+
+        console.print(
+            f"[red]Gagal: {error}[/red]"
+        )
 
 
 # ==========================================
-# STATISTIK PARKIR
+# STATISTIK GEDUNG PARKIR
 # ==========================================
 
 def tampilkan_statistik():
@@ -320,6 +422,7 @@ def tampilkan_statistik():
     slot_kosong = 0
 
     for lantai in gedung.daftar_lantai:
+
         for slot in lantai.daftar_slot:
 
             total_slot += 1
@@ -337,9 +440,21 @@ def tampilkan_statistik():
     tabel.add_column("KETERANGAN")
     tabel.add_column("JUMLAH", justify="center")
 
-    tabel.add_row("Total Slot", str(total_slot))
-    tabel.add_row("Slot Terisi", str(slot_terisi))
-    tabel.add_row("Slot Kosong", str(slot_kosong))
+    tabel.add_row(
+        "Total Slot",
+        str(total_slot)
+    )
+
+    tabel.add_row(
+        "Slot Terisi",
+        str(slot_terisi)
+    )
+
+    tabel.add_row(
+        "Slot Kosong",
+        str(slot_kosong)
+    )
+
     tabel.add_row(
         "Total Tiket",
         str(len(gedung.daftar_tiket))
@@ -359,7 +474,9 @@ def menu_utama():
         console.clear()
 
         tampilkan_header()
+
         tampilkan_statistik()
+
         tampilkan_area_parkir()
 
         menu = Table(
@@ -368,14 +485,37 @@ def menu_utama():
             expand=True
         )
 
-        menu.add_column("PILIHAN", justify="center")
+        menu.add_column(
+            "PILIHAN",
+            justify="center"
+        )
+
         menu.add_column("FITUR")
 
-        menu.add_row("1", "Parkir Kendaraan")
-        menu.add_row("2", "Lihat Tiket Parkir")
-        menu.add_row("3", "Kendaraan Keluar")
-        menu.add_row("4", "Statistik Parkir")
-        menu.add_row("0", "Keluar Program")
+        menu.add_row(
+            "1",
+            "Parkir Kendaraan"
+        )
+
+        menu.add_row(
+            "2",
+            "Lihat Tiket Parkir"
+        )
+
+        menu.add_row(
+            "3",
+            "Kendaraan Keluar"
+        )
+
+        menu.add_row(
+            "4",
+            "Statistik Parkir"
+        )
+
+        menu.add_row(
+            "0",
+            "Keluar Program"
+        )
 
         console.print(menu)
 
@@ -386,18 +526,23 @@ def menu_utama():
         console.clear()
 
         if pilihan == "1":
+
             parkir_kendaraan()
 
         elif pilihan == "2":
+
             tampilkan_tiket()
 
         elif pilihan == "3":
+
             kendaraan_keluar()
 
         elif pilihan == "4":
+
             tampilkan_statistik()
 
         elif pilihan == "0":
+
             console.print(
                 Panel(
                     "[bold green]Terima kasih telah menggunakan "
@@ -405,12 +550,18 @@ def menu_utama():
                     border_style="green"
                 )
             )
+
             break
 
         else:
-            console.print("[red]Pilihan tidak valid![/red]")
 
-        console.input("\nTekan ENTER untuk kembali ke menu...")
+            console.print(
+                "[red]Pilihan tidak valid![/red]"
+            )
+
+        console.input(
+            "\nTekan ENTER untuk kembali ke menu..."
+        )
 
 
 # ==========================================
