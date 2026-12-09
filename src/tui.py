@@ -1,4 +1,3 @@
-
 import time
 
 from rich.console import Console
@@ -218,7 +217,6 @@ class AplikasiParkir:
                 -1
             )
 
-        # Animasi kendaraan menggunakan Live.
         with Live(
             console=self.console,
             refresh_per_second=30
@@ -304,8 +302,7 @@ class AplikasiParkir:
             return MobilListrik(plat), "🚙"
 
         raise ValueError("Pilihan jenis kendaraan tidak valid.")
-
-    # ==========================================
+        # ==========================================
     # PARKIR KENDARAAN
     # ==========================================
 
@@ -565,6 +562,188 @@ class AplikasiParkir:
             )
 
     # ==========================================
+    # HAPUS TIKET PARKIR
+    # ==========================================
+
+    def hapus_tiket(self):
+
+        self.tampilkan_tiket()
+
+        id_tiket = self.console.input(
+            "\n[bold yellow]Masukkan ID tiket yang akan dihapus: [/bold yellow]"
+        ).strip()
+
+        if not id_tiket:
+            self.console.print("[yellow]ID tiket tidak boleh kosong.[/yellow]")
+            return
+
+        konfirmasi = self.console.input(
+            "[bold red]Hapus tiket ini secara permanen? (y/n): [/bold red]"
+        ).strip().lower()
+
+        if konfirmasi != "y":
+            self.console.print("[yellow]Penghapusan dibatalkan.[/yellow]")
+            return
+
+        try:
+            berhasil = self.service.hapus_tiket(int(id_tiket))
+
+            if berhasil:
+                self.console.print(
+                    Panel(
+                        f"[bold green]Tiket dengan ID {id_tiket} berhasil dihapus.[/bold green]",
+                        title="HAPUS TIKET BERHASIL",
+                        border_style="green",
+                        expand=False
+                    )
+                )
+            else:
+                self.console.print("[yellow]Tiket tidak ditemukan.[/yellow]")
+
+        except (ParkirError, ValueError, TypeError) as error:
+            self.console.print(f"[bold red]Gagal menghapus tiket: {error}[/bold red]")
+
+        except Exception as error:
+            self.console.print(
+                f"[bold red]Terjadi kesalahan aplikasi/database: {error}[/bold red]"
+            )
+    # ==========================================
+    # HAPUS DATA KENDARAAN
+    # ==========================================
+
+    def hapus_data_kendaraan(self):
+
+        tabel = Table(
+            title="[bold bright_cyan]DAFTAR DATA KENDARAAN[/bold bright_cyan]",
+            box=box.ROUNDED,
+            border_style="bright_cyan",
+            header_style="bold white",
+            expand=True
+        )
+        tabel.add_column("PLAT NOMOR", style="bold white", justify="center")
+        tabel.add_column("JENIS KENDARAAN", justify="center")
+        tabel.add_column("TARIF/JAM", justify="right", style="bright_yellow")
+
+        try:
+            daftar = self.service.ambil_semua_kendaraan()
+
+            if not daftar:
+                tabel.add_row("-", "Belum ada data kendaraan", "-")
+            else:
+                for kendaraan in daftar:
+                    tabel.add_row(
+                        str(kendaraan["plat_nomor"]),
+                        str(kendaraan["jenis_kendaraan"]),
+                        f"Rp {kendaraan['tarif_per_jam']:,}"
+                    )
+
+            self.console.print(tabel)
+
+            plat = self.console.input(
+                "\n[bold yellow]Masukkan plat nomor kendaraan yang akan dihapus: [/bold yellow]"
+            ).strip().upper()
+
+            if not plat:
+                self.console.print("[yellow]Plat nomor tidak boleh kosong.[/yellow]")
+                return
+
+            konfirmasi = self.console.input(
+                "[bold red]Hapus data kendaraan ini? (y/n): [/bold red]"
+            ).strip().lower()
+
+            if konfirmasi != "y":
+                self.console.print("[yellow]Penghapusan dibatalkan.[/yellow]")
+                return
+
+            berhasil = self.service.hapus_kendaraan(plat)
+
+            if berhasil:
+                self.console.print(
+                    f"[bold green]Data kendaraan {plat} berhasil dihapus.[/bold green]"
+                )
+            else:
+                self.console.print(
+                    f"[yellow]Data kendaraan {plat} tidak ditemukan.[/yellow]"
+                )
+
+        except (ParkirError, ValueError, TypeError) as error:
+            self.console.print(f"[bold red]Gagal menghapus kendaraan: {error}[/bold red]")
+
+        except Exception as error:
+            self.console.print(
+                f"[bold red]Terjadi kesalahan aplikasi/database: {error}[/bold red]"
+            )
+
+    # ==========================================
+    # HAPUS SLOT PARKIR
+    # ==========================================
+
+    def hapus_data_slot(self):
+
+        tabel = Table(
+            title="[bold bright_cyan]DAFTAR SLOT PARKIR[/bold bright_cyan]",
+            box=box.ROUNDED,
+            border_style="bright_cyan",
+            header_style="bold white",
+            expand=True
+        )
+        tabel.add_column("NOMOR SLOT", style="bright_cyan", justify="center")
+        tabel.add_column("JENIS SLOT", justify="center")
+        tabel.add_column("STATUS", justify="center")
+
+        try:
+            daftar = self.service.ambil_semua_slot()
+
+            if not daftar:
+                tabel.add_row("-", "Belum ada data slot", "-")
+            else:
+                for slot in daftar:
+                    status = str(slot["status"])
+                    warna = "green" if status == "KOSONG" else "red"
+                    tabel.add_row(
+                        str(slot["nomor_slot"]),
+                        str(slot["jenis_slot"]),
+                        f"[{warna}]{status}[/{warna}]"
+                    )
+
+            self.console.print(tabel)
+
+            nomor_slot = self.console.input(
+                "\n[bold yellow]Masukkan nomor slot yang akan dihapus: [/bold yellow]"
+            ).strip().upper()
+
+            if not nomor_slot:
+                self.console.print("[yellow]Nomor slot tidak boleh kosong.[/yellow]")
+                return
+
+            konfirmasi = self.console.input(
+                "[bold red]Hapus slot ini secara permanen? (y/n): [/bold red]"
+            ).strip().lower()
+
+            if konfirmasi != "y":
+                self.console.print("[yellow]Penghapusan dibatalkan.[/yellow]")
+                return
+
+            berhasil = self.service.hapus_slot(nomor_slot)
+
+            if berhasil:
+                self.console.print(
+                    f"[bold green]Slot {nomor_slot} berhasil dihapus.[/bold green]"
+                )
+            else:
+                self.console.print(
+                    f"[yellow]Slot {nomor_slot} tidak ditemukan.[/yellow]"
+                )
+
+        except (ParkirError, ValueError, TypeError) as error:
+            self.console.print(f"[bold red]Gagal menghapus slot: {error}[/bold red]")
+
+        except Exception as error:
+            self.console.print(
+                f"[bold red]Terjadi kesalahan aplikasi/database: {error}[/bold red]"
+            )
+
+    # ==========================================
     # STATISTIK PARKIR
     # ==========================================
 
@@ -681,7 +860,6 @@ class AplikasiParkir:
                 padding=(0, 1)
             )
         )
-
     # ==========================================
     # MENU UTAMA
     # ==========================================
@@ -711,6 +889,9 @@ class AplikasiParkir:
         menu.add_row("2", "Lihat Tiket Parkir")
         menu.add_row("3", "Kendaraan Keluar")
         menu.add_row("4", "Statistik Parkir")
+        menu.add_row("5", "Hapus Tiket Parkir")
+        menu.add_row("6", "Hapus Data Kendaraan")
+        menu.add_row("7", "Hapus Slot Parkir")
         menu.add_row("0", "Keluar Program")
 
         self.console.print(menu)
@@ -725,7 +906,6 @@ class AplikasiParkir:
 
             self.console.clear()
 
-            # Statistik tidak ditampilkan di awal.
             self.tampilkan_header()
             self.tampilkan_area_parkir()
             self.tampilkan_menu()
@@ -750,8 +930,19 @@ class AplikasiParkir:
 
             elif pilihan == "4":
 
-                # Statistik hanya muncul ketika menu 4 dipilih.
                 self.tampilkan_statistik()
+
+            elif pilihan == "5":
+
+                self.hapus_tiket()
+
+            elif pilihan == "6":
+
+                self.hapus_data_kendaraan()
+
+            elif pilihan == "7":
+
+                self.hapus_data_slot()
 
             elif pilihan == "0":
 

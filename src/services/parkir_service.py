@@ -411,3 +411,197 @@ class ParkirService:
 
     def ambil_semua_slot(self):
         return self.slot_repo.ambil_semua_slot()
+
+
+
+
+    # ==================================================
+    # 10. DELETE TIKET
+    # ==================================================
+
+    def hapus_tiket(self, id_tiket):
+        """
+        Menghapus tiket parkir yang sudah selesai.
+        Tiket aktif tidak boleh dihapus.
+        """
+
+        connection = get_connection()
+
+        try:
+            data_tiket = self.tiket_repo.cari_tiket(
+                int(id_tiket),
+                connection
+            )
+
+            if data_tiket is None:
+                raise TiketTidakDitemukanError(
+                    "Tiket parkir tidak ditemukan.",
+                    id_tiket=id_tiket
+                )
+
+            if data_tiket["waktu_keluar"] is None:
+                raise ParkirError(
+                    "Tiket yang masih aktif tidak boleh dihapus.",
+                    id_tiket=id_tiket
+                )
+
+            berhasil = self.tiket_repo.hapus_tiket(
+                int(id_tiket),
+                connection
+            )
+
+            if not berhasil:
+                raise ParkirError(
+                    "Gagal menghapus tiket.",
+                    id_tiket=id_tiket
+                )
+
+            connection.commit()
+
+            # Hapus tiket dari daftar model jika masih ada.
+            self.gedung.daftar_tiket = [
+                tiket
+                for tiket in self.gedung.daftar_tiket
+                if str(tiket.id_tiket) != str(id_tiket)
+            ]
+
+            return True
+
+        except Exception:
+            connection.rollback()
+            raise
+
+        finally:
+            connection.close()
+
+    # ==================================================
+    # 11. DELETE KENDARAAN
+    # ==================================================
+
+    def hapus_kendaraan(self, plat_nomor):
+        """
+        Menghapus kendaraan yang tidak memiliki
+        riwayat tiket parkir.
+        """
+
+        connection = get_connection()
+
+        try:
+            data_kendaraan = self.kendaraan_repo.cari_kendaraan(
+                plat_nomor,
+                connection
+            )
+
+            if data_kendaraan is None:
+                return False
+
+            cursor = connection.cursor()
+
+            cursor.execute("""
+                SELECT COUNT(*) AS jumlah
+                FROM tiket_parkir
+                WHERE id_kendaraan = ?
+            """, (data_kendaraan["id_kendaraan"],))
+
+            jumlah_tiket = cursor.fetchone()["jumlah"]
+
+            if jumlah_tiket > 0:
+                raise ParkirError(
+                    "Kendaraan masih memiliki riwayat tiket.",
+                    plat_nomor=plat_nomor
+                )
+
+            berhasil = self.kendaraan_repo.hapus_kendaraan(
+                plat_nomor,
+                connection
+            )
+
+            if not berhasil:
+                raise ParkirError(
+                    "Gagal menghapus kendaraan.",
+                    plat_nomor=plat_nomor
+                )
+
+            connection.commit()
+
+            return True
+
+        except Exception:
+            connection.rollback()
+            raise
+
+        finally:
+            connection.close()
+
+    # ==================================================
+    # 12. DELETE SLOT
+    # ==================================================
+
+    def hapus_slot(self, nomor_slot):
+        """
+        Menghapus slot yang kosong dan tidak memiliki
+        riwayat tiket parkir.
+        """
+
+        connection = get_connection()
+
+        try:
+            data_slot = self.slot_repo.cari_slot(
+                nomor_slot,
+                connection
+            )
+
+            if data_slot is None:
+                return False
+
+            if data_slot["status"] != "KOSONG":
+                raise ParkirError(
+                    "Slot yang sedang terisi tidak boleh dihapus.",
+                    nomor_slot=nomor_slot
+                )
+
+            cursor = connection.cursor()
+
+            cursor.execute("""
+                SELECT COUNT(*) AS jumlah
+                FROM tiket_parkir
+                WHERE id_slot = ?
+            """, (data_slot["id_slot"],))
+
+            jumlah_tiket = cursor.fetchone()["jumlah"]
+
+            if jumlah_tiket > 0:
+                raise ParkirError(
+                    "Slot masih memiliki riwayat tiket.",
+                    nomor_slot=nomor_slot
+                )
+
+            berhasil = self.slot_repo.hapus_slot(
+                nomor_slot,
+                connection
+            )
+
+            if not berhasil:
+                raise ParkirError(
+                    "Gagal menghapus slot.",
+                    nomor_slot=nomor_slot
+                )
+
+            connection.commit()
+
+            # Sinkronkan daftar slot pada model gedung.
+            for lantai in self.gedung.daftar_lantai:
+                lantai.daftar_slot = [
+                    slot
+                    for slot in lantai.daftar_slot
+                    if slot.nomor_slot != nomor_slot
+                ]
+
+            return True
+
+        except Exception:
+            connection.rollback()
+            raise
+
+        finally:
+            connection.close()
