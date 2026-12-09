@@ -14,10 +14,14 @@ Anggota Kelompok:
 | 3 | Made Diandra Maharani | 2501020083 |
 | 4 | Sydney Metaliana Dos Santos Narciso | 2501020087 |
 
-## 2. Deskripsi Sistem
-Sistem Manajemen Gedung Parkir Primakara adalah website berbasis Object-Oriented yang mengelola operasional gedung parkir bertingkat secara terstruktur.
 
-Sistem ini mencakup pengelolaan hierarki jenis kendaraan beserta tarif per jamnya (Motor Rp2.000/jam, Mobil Rp5.000/jam, dan MobilListrik Rp7.000/jam), manajemen lantai (LantaiParkir) dan kapasitas slot (SlotParkir), pencatatan tiket masuk dan keluar (TiketParkir), serta perhitungan biaya parkir dengan durasi minimal 1 jam melalui method hitung_durasi() dan hitung_total(). Seluruh aturan bisnis dan validasi input ditegakkan melalui hierarki custom exception (ParkirError) yang menyimpan detail konteks kesalahan pada atribut context.
+## 2. Deskripsi Sistem
+Sistem Manajemen Gedung Parkir Primakara adalah aplikasi berbasis teks (TUI / konsol) berorientasi objek yang dibangun menggunakan Python untuk mengelola operasional gedung parkir bertingkat secara terstruktur.
+
+Sistem ini mencakup pengelolaan hierarki jenis kendaraan beserta tarif per jamnya (`Motor` Rp2.000/jam, `Mobil` Rp5.000/jam, dan `MobilListrik` Rp7.000/jam), manajemen lantai (`LantaiParkir`) dan kapasitas slot (`SlotParkir`), pencatatan tiket masuk dan keluar (`TiketParkir`), serta perhitungan biaya parkir dengan durasi minimal 1 jam melalui method `hitung_durasi()` dan `hitung_total()`. Seluruh aturan bisnis dan validasi input ditegakkan melalui hierarki custom exception (`ParkirError`) yang menyimpan detail konteks kesalahan pada atribut `context`, serta dilengkapi antarmuka terminal berbasis `rich` (`src/tui.py`), lapisan data/repository/service, dan skenario pengujian (`src/main.py`).
+
+---
+
 
 ## 3. Tabel Aturan Bisnis
 | Aturan Bisnis | Class/Method yang Menegakkan | Exception yang Dimunculkan |
@@ -35,8 +39,34 @@ Sistem ini mencakup pengelolaan hierarki jenis kendaraan beserta tarif per jamny
 ---
 
 
-## 4. UML Class Diagram 
+## 4. UML Class Diagram & Relasi
+
+### Daftar Class dan Tanggung Jawab
+
+| Nama Class | Modul | Tanggung Jawab Utama |
+| :--- | :--- | :--- |
+| `Kendaraan` (Abstract) | `src/gedung_parkir.py` | Menyimpan atribut umum kendaraan (`plat_nomor`, `tarif_per_jam`), memvalidasi format plat nomor, membandingkan kesamaan objek (`__eq__`), serta mendefinisikan kerangka jenis kendaraan. |
+| `Motor` | `src/gedung_parkir.py` | Subclass `Kendaraan` yang merepresentasikan kendaraan roda dua dengan tarif default Rp2.000/jam. |
+| `Mobil` | `src/gedung_parkir.py` | Subclass `Kendaraan` yang merepresentasikan kendaraan mobil reguler dengan tarif default Rp5.000/jam. |
+| `MobilListrik` | `src/gedung_parkir.py` | Subclass `Kendaraan` yang merepresentasikan kendaraan mobil listrik dengan tarif default Rp7.000/jam. |
+| `SlotParkir` | `src/gedung_parkir.py` | Mengelola status ketersediaan slot (`nomor_slot`, `jenis_slot`), memvalidasi kecocokan jenis kendaraan, serta menempati/mengosongkan slot. |
+| `LantaiParkir` | `src/gedung_parkir.py` | Mengelola kumpulan `SlotParkir` pada satu lantai gedung dan mencari slot kosong yang sesuai untuk jenis kendaraan tertentu. |
+| `TiketParkir` | `src/gedung_parkir.py` | Mencatat transaksi parkir (`id_tiket`, kendaraan, slot, `waktu_masuk`, `waktu_keluar`), menghitung durasi parkir (minimal 1 jam), dan menghitung total biaya. |
+| `GedungParkir` | `src/gedung_parkir.py` | Mengoordinasikan seluruh operasional gedung bertingkat: manajemen lantai, validasi kendaraan masuk (`parkir()`), dan pemrosesan kendaraan keluar (`keluar()`). |
+| `ParkirError` & Turunannya | `src/exception.py` | Menangani seluruh pelanggaran aturan bisnis dan validasi input dengan menyimpan konteks kesalahan pada atribut `context`. |
+| Database, Repository & Service | `src/database/`, `src/repositories/`, `src/services/` | Mengelola koneksi/skema database, akses data, dan alur layanan sistem parkir. |
+| Antarmuka TUI | `src/tui.py` | Menyajikan tampilan interaktif berbasis terminal menggunakan `rich` (panel, tabel kapasitas slot, status kendaraan, dan pesan error). |
+
+### Hubungan Antar-Class
+- *Inheritance (Pewarisan):* `Motor`, `Mobil`, dan `MobilListrik` mewarisi abstract class `Kendaraan`. Seluruh custom exception (`PlatNomorTidakValidError`, `TarifTidakValidError`, `ParkirPenuhError`, dll.) mewarisi `ParkirError` (turunan `Exception`).
+- *Composition (Komposisi):* `GedungParkir` memiliki daftar `LantaiParkir`, dan setiap `LantaiParkir` memiliki daftar `SlotParkir` sebagai bagian penyusun struktur gedung.
+- *Aggregation & Association (Agregasi & Asosiasi):* `SlotParkir` menampung referensi objek `Kendaraan` saat terisi; `TiketParkir` berasosiasi dengan satu `Kendaraan` dan satu `SlotParkir`; `GedungParkir` menyimpan riwayat `TiketParkir` pada `daftar_tiket`.
+- *Dependency (Ketergantungan):* `GedungParkir`, `LantaiParkir`, `SlotParkir`, `Kendaraan`, dan `TiketParkir` bergantung pada kelas-kelas exception di `src/exception.py` untuk validasi, sementara `src/tui.py` bergantung pada `src/gedung_parkir.py` dan `src/exception.py` untuk menjalankan interaksi pengguna.
+
+### UML Class Diagram
 ![Class Diagram](docs/class-diagram.png)
+
+---
 
 
 ## 5. Daftar Custom Exception
@@ -56,15 +86,84 @@ Seluruh custom exception mewarisi ParkirError (turunan Exception) yang menyimpan
 | TiketSudahKeluarError | ParkirError | id_tiket | Ketika tiket yang diproses untuk keluar sudah memiliki nilai waktu_keluar (is not None). | GedungParkir.keluar() | Menolak perhitungan biaya ulang dan memberi informasi bahwa tiket tersebut sudah digunakan untuk keluar. |
 | WaktuTidakValidError | ParkirError | waktu_masuk (dan waktu_keluar saat keluar) | Ketika waktu_masuk bukan angka/negatif, atau waktu_keluar bukan angka/lebih kecil dari waktu_masuk. | TiketParkir.__init__(), GedungParkir.parkir(), GedungParkir.keluar() | Menggagalkan pembuatan tiket atau proses keluar sehingga status slot tidak dikosongkan. |
 
-## 6. Cara Menjalankan Program
-### Perintah untuk Menjalankan Program
-Pastikan berada pada direktori yang memuat file main.py, gedung_parkir.py, dan exception.py (folder src/), lalu jalankan:
+## 6. Struktur Database
+Struktur data berikut merepresentasikan rancangan tabel untuk menyimpan status slot parkir per lantai dan riwayat transaksi tiket masuk-keluar:
+
+### Tabel `slot_parkir`
+| Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `nomor_slot` | `VARCHAR(10)` (PK) | Kode unik slot parkir |
+| `lantai` | `INT` | Nomor lantai gedung |
+| `jenis_slot` | `VARCHAR(10)` | Kategori slot (`Motor` atau `Mobil`) |
+| `status_terisi` | `BOOLEAN` | Status ketersediaan slot |
+
+### Tabel `tiket_parkir`
+| Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `id_tiket` | `INT` (PK) | ID unik tiket parkir |
+| `plat_nomor` | `VARCHAR(15)` | Plat nomor kendaraan |
+| `jenis_kendaraan` | `VARCHAR(20)` | Jenis kendaraan (`Motor`, `Mobil`, `MobilListrik`) |
+| `nomor_slot` | `VARCHAR(10)` (FK) | Referensi ke `slot_parkir.nomor_slot` |
+| `tarif_per_jam` | `INT` | Tarif parkir per jam kendaraan |
+| `waktu_masuk` | `INT` | Waktu masuk parkir |
+| `waktu_keluar` | `INT` | Waktu keluar parkir (`NULL` jika masih parkir) |
+| `total_biaya` | `INT` | Total biaya parkir |
+
+---
+
+## 7. Daftar Fitur dan Screenshot
+
+### Daftar Fitur
+- Pengelolaan lantai (`LantaiParkir`) dan slot parkir (`SlotParkir`) berdasarkan jenis kendaraan (`Motor` dan `Mobil`).
+- Hierarki kendaraan (`Motor` Rp2.000/jam, `Mobil` Rp5.000/jam, `MobilListrik` Rp7.000/jam) dengan validasi plat nomor dan tarif.
+- Pencatatan tiket masuk dan keluar (`TiketParkir`) serta perhitungan durasi (minimal 1 jam) dan total biaya.
+- Penanganan aturan bisnis dan error menggunakan hierarki custom exception (`ParkirError`).
+- Antarmuka TUI berbasis `rich` (`src/tui.py`), lapisan data/repository/service, skenario utama (`src/main.py`), serta pengujian (`src/test_database.py`, `src/test_rollback.py`, `src/test_service_crud.py`).
+
+### Screenshot
+![Tampilan TUI](docs/screenshot-tui.png)
+![Output Program](docs/screenshot-output.png)
+
+---
+
+## 8. Instalasi dan Menjalankan Program
+
+### Struktur Folder Utama
+```text
+GedungParkirPrimakara/
+├── database/
+├── docs/
+│   ├── class-diagram.png
+│   ├── screenshot-tui.png
+│   └── screenshot-output.png
+├── src/
+│   ├── database/
+│   ├── repositories/
+│   ├── services/
+│   ├── __init__.py
+│   ├── exception.py
+│   ├── gedung_parkir.py
+│   ├── main.py
+│   ├── test_database.py
+│   ├── test_rollback.py
+│   ├── test_service_crud.py
+│   └── tui.py
+├── .gitignore
+├── README.md
+└── requirements.txt
+```
 
 ```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
 python src/main.py
+python -m src.tui
+```
 
-## 7. Contoh Output Program
+## 9. Contoh Output Program
 
+```text
 ========================================
             SKENARIO BERHASIL
 ========================================
@@ -139,22 +238,17 @@ Biaya mobil listrik: Rp 28000
 --- Tiket Sudah Keluar ---
 Gagal: Tiket parkir sudah digunakan untuk keluar (id_tiket=1)
 Pengujian selesai.
+```
 
-
-
-
-
-
-## 8. Pembagian Peran
+## 10. Pembagian Peran
 
 | No. | Nama Anggota | Tanggung Jawab |
-|---|---|---|
-| 1 | [Ida Ayu Rai Sukraeni] | [Mengembangkan main.py dan integrasi program] |
-| 2 | [Made Diandra Maharani] | [Membuat custom exception] |
-| 3 | [Rita Anisa Ulirrohma] | [Membuat dan memperbarui UML] |
-| 4 | [Sydney Metaliana Dos Santos Narciso] | [Dokumentasi README] |
+| :--- | :--- | :--- |
+| 1 | Ida Ayu Rai Sukraeni | Mengembangkan `src/main.py` dan integrasi program |
+| 2 | Made Diandra Maharani | Membuat custom exception (`src/exception.py`) |
+| 3 | Rita Anisa Ulirrohma | Membuat dan memperbarui UML (`docs/class-diagram.png`) |
+| 4 | Sydney Metaliana Dos Santos Narciso | Dokumentasi `README.md` |
 
 ---
 
-
-**Repository:** [URL GitHub Kelompok]
+**Repository:** https://github.com/youreizui-svg/GedungParkirOtomatis
