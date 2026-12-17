@@ -1,4 +1,3 @@
-
 from database.connection import get_connection
 
 from gedung_parkir import (
@@ -32,6 +31,9 @@ class ParkirService:
         self.kendaraan_repo = KendaraanRepository()
         self.slot_repo = SlotRepository()
         self.tiket_repo = TiketRepository()
+
+        # Menyimpan informasi tiket aktif yang datanya tidak konsisten.
+        self.tiket_bermasalah = []
 
         self.sinkronisasi_slot()
         self.muat_parkir_aktif()
@@ -151,6 +153,33 @@ class ParkirService:
                         nomor_slot=slot.nomor_slot
                     )
 
+                # Periksa kecocokan jenis kendaraan dengan slot.
+                if not slot.cocok(kendaraan):
+                    info_masalah = {
+                        "id_tiket": data["id_tiket"],
+                        "plat_nomor": kendaraan.plat_nomor,
+                        "nomor_slot": slot.nomor_slot,
+                        "jenis_kendaraan": data["jenis_kendaraan"],
+                        "jenis_slot": slot.jenis_slot
+                    }
+
+                    self.tiket_bermasalah.append(info_masalah)
+
+                    # Slot tetap dianggap terisi di database.
+                    berhasil = self.slot_repo.ubah_status_slot(
+                        slot.nomor_slot,
+                        "TERISI",
+                        connection
+                    )
+
+                    if not berhasil:
+                        raise ParkirError(
+                            "Gagal mengamankan status slot bermasalah.",
+                            nomor_slot=slot.nomor_slot
+                        )
+
+                    continue
+
                 slot.tempati(kendaraan)
 
                 tiket = TiketParkir(
@@ -192,6 +221,19 @@ class ParkirService:
         Memproses parkir dan menyimpan kendaraan,
         tiket, serta status slot dalam satu transaksi.
         """
+
+        # Cegah parkir baru jika masih ada data bermasalah.
+        if self.tiket_bermasalah:
+            daftar_masalah = ", ".join(
+                f'{item["plat_nomor"]} pada slot {item["nomor_slot"]}'
+                for item in self.tiket_bermasalah
+            )
+
+            raise ParkirError(
+                "Parkir baru sementara dinonaktifkan karena ada data "
+                f"tiket aktif yang perlu diperbaiki: {daftar_masalah}. "
+                "Perbaiki data tersebut di database, lalu jalankan ulang aplikasi."
+            )
 
         # Proses validasi dan parkir pada model OOP.
         tiket = self.gedung.parkir(
@@ -411,9 +453,6 @@ class ParkirService:
 
     def ambil_semua_slot(self):
         return self.slot_repo.ambil_semua_slot()
-
-
-
 
     # ==================================================
     # 10. DELETE TIKET

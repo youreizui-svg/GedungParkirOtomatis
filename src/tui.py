@@ -302,7 +302,8 @@ class AplikasiParkir:
             return MobilListrik(plat), "🚙"
 
         raise ValueError("Pilihan jenis kendaraan tidak valid.")
-        # ==========================================
+
+    # ==========================================
     # PARKIR KENDARAAN
     # ==========================================
 
@@ -607,6 +608,7 @@ class AplikasiParkir:
             self.console.print(
                 f"[bold red]Terjadi kesalahan aplikasi/database: {error}[/bold red]"
             )
+
     # ==========================================
     # HAPUS DATA KENDARAAN
     # ==========================================
@@ -620,6 +622,7 @@ class AplikasiParkir:
             header_style="bold white",
             expand=True
         )
+
         tabel.add_column("PLAT NOMOR", style="bold white", justify="center")
         tabel.add_column("JENIS KENDARAAN", justify="center")
         tabel.add_column("TARIF/JAM", justify="right", style="bright_yellow")
@@ -687,6 +690,7 @@ class AplikasiParkir:
             header_style="bold white",
             expand=True
         )
+
         tabel.add_column("NOMOR SLOT", style="bright_cyan", justify="center")
         tabel.add_column("JENIS SLOT", justify="center")
         tabel.add_column("STATUS", justify="center")
@@ -700,6 +704,7 @@ class AplikasiParkir:
                 for slot in daftar:
                     status = str(slot["status"])
                     warna = "green" if status == "KOSONG" else "red"
+
                     tabel.add_row(
                         str(slot["nomor_slot"]),
                         str(slot["jenis_slot"]),
@@ -860,6 +865,7 @@ class AplikasiParkir:
                 padding=(0, 1)
             )
         )
+
     # ==========================================
     # MENU UTAMA
     # ==========================================
@@ -897,6 +903,53 @@ class AplikasiParkir:
         self.console.print(menu)
 
     # ==========================================
+    # PERINGATAN DATA TIKET BERMASALAH
+    # ==========================================
+
+    def tampilkan_peringatan_tiket(self):
+        """
+        Menampilkan peringatan jika ditemukan tiket aktif
+        yang jenis kendaraannya tidak sesuai dengan slot.
+        """
+
+        daftar_masalah = self.service.tiket_bermasalah
+
+        if not daftar_masalah:
+            return
+
+        isi = (
+            "[bold yellow]Ditemukan tiket aktif dengan data yang "
+            "tidak sesuai.[/bold yellow]\n"
+            "Parkir kendaraan baru sementara dinonaktifkan untuk "
+            "mencegah penggunaan slot yang bermasalah.\n\n"
+        )
+
+        for masalah in daftar_masalah:
+            isi += (
+                f"ID Tiket       : {masalah['id_tiket']}\n"
+                f"Plat Nomor     : {masalah['plat_nomor']}\n"
+                f"Jenis Kendaraan: {masalah['jenis_kendaraan']}\n"
+                f"Nomor Slot     : {masalah['nomor_slot']}\n"
+                f"Jenis Slot     : {masalah['jenis_slot']}\n\n"
+            )
+
+        isi += (
+            "[dim]Perbaiki data tiket di database, kemudian "
+            "jalankan ulang aplikasi.[/dim]"
+        )
+
+        self.console.print(
+            Panel(
+                isi,
+                title="[bold yellow]PERINGATAN DATA PARKIR[/bold yellow]",
+                border_style="yellow",
+                box=box.ROUNDED,
+                padding=(1, 2),
+                expand=True
+            )
+        )
+
+    # ==========================================
     # LOOP MENU
     # ==========================================
 
@@ -907,6 +960,7 @@ class AplikasiParkir:
             self.console.clear()
 
             self.tampilkan_header()
+            self.tampilkan_peringatan_tiket()
             self.tampilkan_area_parkir()
             self.tampilkan_menu()
 
