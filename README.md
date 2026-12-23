@@ -1,6 +1,6 @@
 # GedungParkirPrimakara
 ## 1. Identitas Kelompok
-
+3
  Kelompok Photography
 
 Sistem Manajemen Gedung Parkir Primakara
@@ -245,8 +245,8 @@ Pengujian selesai.
 | No. | Nama Anggota | Tanggung Jawab |
 | :--- | :--- | :--- |
 | 1 | Ida Ayu Rai Sukraeni | Mengembangkan `src/main.py` dan integrasi program tui serta testing CRUD |
-| 2 | Made Diandra Maharani | Membuat custom exception (`src/exception.py`) |
-| 3 | Rita Anisa Ulirrohma | Membuat dan memperbarui UML (`docs/class-diagram.png`) |
+| 2 | Rita Anisa Ulirrohma | Membuat dan memperbarui UML (`docs/class-diagram.png`) |
+| 3 | Made Diandra Maharani | Membuat custom exception (`src/exception.py`) |
 | 4 | Sydney Metaliana Dos Santos Narciso | Dokumentasi `README.md` |
 
 ---
