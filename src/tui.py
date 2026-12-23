@@ -103,15 +103,15 @@ class AplikasiParkir:
             kendaraan = tiket.kendaraan
 
             if isinstance(kendaraan, MobilListrik):
-                ikon = "[EV]"
+                ikon = "🚙"
                 jenis = "MOBIL LISTRIK"
 
             elif isinstance(kendaraan, Motor):
-                ikon = "[M]"
+                ikon = "🏍️"
                 jenis = "MOTOR"
 
             else:
-                ikon = "[C]"
+                ikon = "🚗"
                 jenis = "MOBIL"
 
             isi = Text()
